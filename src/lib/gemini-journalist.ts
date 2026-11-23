@@ -243,7 +243,7 @@ Trả về duy nhất 1 chuỗi JSON hợp lệ với cấu trúc sau:
       generationConfig: {
         responseMimeType: "application/json",
         temperature: forceTopic ? 0.6 : 0.8,
-        maxOutputTokens: 4096,
+        maxOutputTokens: 16384,
       },
     };
 
@@ -260,7 +260,7 @@ Trả về duy nhất 1 chuỗi JSON hợp lệ với cấu trúc sau:
         break;
       }
 
-      const attemptTimeoutMs = Math.min(i === 0 ? 30000 : 18000, remainingMs);
+      const attemptTimeoutMs = Math.min(i === 0 ? 38000 : 18000, remainingMs);
 
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${apiKey}`;
@@ -284,8 +284,13 @@ Trả về duy nhất 1 chuỗi JSON hợp lệ với cấu trúc sau:
         }
 
         const resJson = await response.json();
-        const content = resJson.candidates?.[0]?.content?.parts?.[0]?.text;
+        const candidate = resJson.candidates?.[0];
+        const content = candidate?.content?.parts?.[0]?.text;
         if (content) {
+          if (candidate?.finishReason === "MAX_TOKENS") {
+            errors.push(`[${currentModel}]: Bị cắt ngang do vượt giới hạn token (MAX_TOKENS)`);
+            continue;
+          }
           data = resJson;
           break;
         } else {
