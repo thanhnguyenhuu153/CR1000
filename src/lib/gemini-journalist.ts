@@ -121,7 +121,7 @@ TIÊU CHUẨN BIÊN TẬP & QUY TẮC CHỐNG TRÙNG LẶP (TOPIC ROTATION):
 
 2. PHONG CÁCH & ĐỘ DÀI BÁO CHÍ CHUYÊN SÂU (LONG-FORM STANDARD — BẮT BUỘC):
    - CẤM TUYỆT ĐỐI các cụm từ sáo rỗng AI: "Trong thế giới bóng đá", "Không thể phủ nhận rằng", "Tóm lại", "Một huyền thoại sống", "Hãy cùng bước vào hành trình".
-   - ĐỘ DÀI BẮT BUỘC (CHỐNG THIN CONTENT): Bài viết Tiếng Việt PHẢI đạt **800 – 1.100 từ** (và bản Tiếng Anh tương đương). Phải có **4 phân đoạn lớn** (\`sectionsVi\` & \`sectionsEn\`), mỗi phân đoạn có **2 đoạn văn sâu sắc, chi tiết**, phân tích số liệu cụ thể thay vì viết tóm tắt ngắn.
+   - ĐỘ DÀI BẮT BUỘC (CHỐNG THIN CONTENT): Bài viết Tiếng Việt PHẢI đạt **650 – 850 từ** (và bản Tiếng Anh tương đương **550 – 750 từ**). Phải có **4 phân đoạn lớn** (\`sectionsVi\` & \`sectionsEn\`), mỗi phân đoạn có **2 đoạn văn sắc bén, giàu số liệu chuyên môn**, phân tích cụ thể thay vì viết tóm tắt sáo rỗng.
    - BẮT BUỘC nhúng ít nhất **1 bảng số liệu đối chiếu (\`table\`)** và ít nhất **1 trích dẫn kinh điển (\`quote\`)** ngay trong các phân đoạn nội dung, cùng **3 câu hỏi FAQ (\`faqsVi\` / \`faqsEn\`)**.
    - Văn phong tương đương The Athletic, L'Équipe, Reuters: giàu chuyên môn (xG, pressing, blind-side run, heatmap, box-to-box, half-space...).
 
@@ -223,20 +223,21 @@ Trả về duy nhất 1 chuỗi JSON hợp lệ với cấu trúc sau:
 `;
 
   const userQuery = forceTopic
-    ? `Hãy viết một bài báo phân tích chuyên sâu dài 800–1.100 từ (4 phân đoạn, kèm 1 bảng số liệu, 1 trích dẫn và 3 FAQ) về chủ đề sau: "${forceTopic}". Nếu có dữ liệu sự kiện thực tế mới ở trên liên quan đến chủ đề, hãy bám sát và khai thác chính xác. Đảm bảo tuân thủ mọi nguyên tắc phong cách thể thao đỉnh cao, AIO và cấu trúc JSON.`
-    : `Dựa vào danh sách 15 bài viết gần đây và dữ liệu sự kiện thực tế mới nhất (nếu có) ở trên, hãy CHỦ ĐỘNG CHỌN MỘT GÓC NHÌN HOÀN TOÀN MỚI MẺ chưa từng xuất hiện (ưu tiên sự kiện bóng đá mới nhất chưa được khai thác; tuyệt đối không lặp lại tuổi sinh học, ADN clutch player 25 nạn nhân hay knuckleball bật nhảy). Viết một bài ký sự thể thao chuyên sâu dài 800–1.100 từ gồm 4 phân đoạn lớn, có bảng số liệu đối chiếu, trích dẫn và 3 câu hỏi FAQ đạt điểm 10 về chuyên môn.`;
+    ? `Hãy viết một bài báo phân tích chuyên sâu dài 650–850 từ (bản tiếng Anh 550–750 từ; 4 phân đoạn, kèm 1 bảng số liệu, 1 trích dẫn và 3 FAQ) về chủ đề sau: "${forceTopic}". Nếu có dữ liệu sự kiện thực tế mới ở trên liên quan đến chủ đề, hãy bám sát và khai thác chính xác. Đảm bảo tuân thủ mọi nguyên tắc phong cách thể thao đỉnh cao, AIO và cấu trúc JSON.`
+    : `Dựa vào danh sách 15 bài viết gần đây và dữ liệu sự kiện thực tế mới nhất (nếu có) ở trên, hãy CHỦ ĐỘNG CHỌN MỘT GÓC NHÌN HOÀN TOÀN MỚI MẺ chưa từng xuất hiện (ưu tiên sự kiện bóng đá mới nhất chưa được khai thác; tuyệt đối không lặp lại tuổi sinh học, ADN clutch player 25 nạn nhân hay knuckleball bật nhảy). Viết một bài ký sự thể thao chuyên sâu dài 650–850 từ (bản tiếng Anh 550–750 từ) gồm 4 phân đoạn lớn, có bảng số liệu đối chiếu, trích dẫn và 3 câu hỏi FAQ đạt điểm 10 về chuyên môn.`;
 
   try {
-    // 1. Prioritize Gemini 3.8 Flash + query live available Flash models on this API key (avoids 404 models)
+    // 1. Prioritize Gemini 3.8 / 3.6 Flash + filter deprecated/unusable models from live ListModels
     const userPreferredModel = process.env.GEMINI_MODEL || "gemini-3.8-flash";
     let candidateModels = Array.from(
       new Set([
         userPreferredModel,
         "gemini-3.8-flash",
         "gemini-3.6-flash",
-        "gemini-2.0-flash",
+        "gemini-3.8-flash-lite",
+        "gemini-flash-latest",
       ])
-    );
+    ).filter((m) => !/^gemini-(1\.0|1\.5|2\.0|2\.5-flash$)/i.test(m));
 
     try {
       const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`, {
@@ -244,15 +245,25 @@ Trả về duy nhất 1 chuỗi JSON hợp lệ với cấu trúc sau:
       });
       if (listRes.ok) {
         const listData = await listRes.json();
+        const excludedFragments = [
+          "tts",
+          "audio",
+          "embedding",
+          "imagen",
+          "veo",
+          "robotics",
+          "computer-use",
+          "gemini-1.0",
+          "gemini-1.5",
+          "gemini-2.0",
+          "gemini-2.5-flash",
+        ];
         const availableTextModels: string[] = (listData.models || [])
-          .filter(
-            (m: any) =>
-              m.supportedGenerationMethods?.includes("generateContent") &&
-              !m.name.includes("tts") &&
-              !m.name.includes("audio") &&
-              !m.name.includes("embedding") &&
-              !m.name.includes("imagen")
-          )
+          .filter((m: any) => {
+            if (!m.supportedGenerationMethods?.includes("generateContent")) return false;
+            const shortName = String(m.name || "").replace(/^models\//, "").toLowerCase();
+            return !excludedFragments.some((frag) => shortName.includes(frag));
+          })
           .map((m: any) => m.name.replace(/^models\//, ""));
 
         if (availableTextModels.length > 0) {
@@ -260,8 +271,10 @@ Trả về duy nhất 1 chuỗi JSON hợp lệ với cấu trúc sau:
             userPreferredModel,
             "gemini-3.8-flash",
             "gemini-3.6-flash",
-            "gemini-2.0-flash",
-            "gemini-2.0-flash-001",
+            "gemini-3.8-flash-lite",
+            "gemini-3.6-flash-lite",
+            "gemini-flash-latest",
+            "gemini-flash-lite-latest",
           ];
           const matchedPreferred = preferred.filter((p) => availableTextModels.includes(p));
           const otherFlash = availableTextModels.filter(
@@ -269,7 +282,7 @@ Trả về duy nhất 1 chuỗi JSON hợp lệ với cấu trúc sau:
           );
           const merged = Array.from(new Set([...matchedPreferred, ...otherFlash, ...availableTextModels]));
           if (merged.length > 0) {
-            candidateModels = merged.slice(0, 4);
+            candidateModels = merged.slice(0, 5);
           }
         }
       }
@@ -302,12 +315,14 @@ Trả về duy nhất 1 chuỗi JSON hợp lệ với cấu trúc sau:
       }
 
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${apiKey}`;
+      let allowThinking = true;
+      let retried503 = false;
 
-      for (const allowThinking of [true, false]) {
+      for (let attempt = 0; attempt < 3; attempt++) {
         const attemptRemainingMs = TOTAL_BUDGET_MS - (Date.now() - startedAt);
         if (attemptRemainingMs < 4500) break;
 
-        const attemptTimeoutMs = Math.min(i === 0 ? 28000 : 16000, attemptRemainingMs);
+        const attemptTimeoutMs = Math.min(28000, attemptRemainingMs);
         const modelRequestBody = {
           contents: baseContents,
           generationConfig: buildGeminiGenerationConfig(currentModel, baseGenConfig, allowThinking),
@@ -331,6 +346,14 @@ Trả về duy nhất 1 chuỗi JSON hợp lệ với cấu trúc sau:
 
             if (response.status === 400 && allowThinking && /thinking/i.test(shortMsg)) {
               console.warn(`[Gemini Journalist] Model ${currentModel} rejected thinkingConfig, retrying without it...`);
+              allowThinking = false;
+              continue;
+            }
+
+            if (response.status === 503 && !retried503 && attemptRemainingMs > 35000) {
+              retried503 = true;
+              console.warn(`[Gemini Journalist] Model ${currentModel} returned 503, retrying after 1.5s...`);
+              await new Promise((r) => setTimeout(r, 1500));
               continue;
             }
 

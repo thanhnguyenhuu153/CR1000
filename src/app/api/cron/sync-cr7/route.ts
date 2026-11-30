@@ -32,24 +32,29 @@ export async function GET(request: Request) {
   }
 
   const cronStartedAt = Date.now();
-  const CRON_BUDGET_MS = 53000;
+  const CRON_BUDGET_MS = 54000;
 
-  // 1. Check live goal count from Supabase / defaults & query Google Search Grounding (7-day window)
+  // 1. Check live goal count from Supabase / defaults & query ESPN Official API + Google News RSS (~1-2s)
   const currentStats = await getLiveStats();
   let activeGoals = currentStats.totalGoals;
-  const goalCheck = await detectLatestRonaldoGoals(activeGoals, 14000);
+  const existingSyncedIds = currentStats.syncedEventIds || [];
+  const goalCheck = await detectLatestRonaldoGoals(activeGoals, 8000, existingSyncedIds);
 
   if (goalCheck.updated && goalCheck.detectedGoals) {
+    const mergedSyncedIds = Array.from(
+      new Set([...existingSyncedIds, ...(goalCheck.newlySyncedEventIds || [])])
+    );
     const saved = await saveLiveStats({
       totalGoals: goalCheck.detectedGoals,
       lastMatchNote: goalCheck.matchSummary,
+      syncedEventIds: mergedSyncedIds,
       source: "auto_sync",
     });
     activeGoals = saved.totalGoals;
     revalidatePath("/");
   }
 
-  // 2. Run Automated AI Journalist Engine with shared remaining cron budget & grounded live context
+  // 2. Run Automated AI Journalist Engine with shared remaining cron budget & verified ESPN/News context
   const liveContext = [
     goalCheck.recentNewsContext,
     goalCheck.matchSummary,
@@ -58,7 +63,7 @@ export async function GET(request: Request) {
     .filter(Boolean)
     .join("\n");
 
-  const remainingBudgetMs = Math.max(18000, CRON_BUDGET_MS - (Date.now() - cronStartedAt));
+  const remainingBudgetMs = Math.max(25000, CRON_BUDGET_MS - (Date.now() - cronStartedAt));
   let journalistResult = null;
   try {
     journalistResult = await runAutonomousJournalist(
