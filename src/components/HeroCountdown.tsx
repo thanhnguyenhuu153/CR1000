@@ -22,7 +22,7 @@ export default function HeroCountdown({ currentGoals }: HeroCountdownProps) {
     <section id="countdown" className="relative min-h-[96vh] flex items-center justify-center pt-28 pb-20 sm:pt-36 sm:pb-28 overflow-hidden">
       {/* Refined Ambient Lighting */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[650px] bg-[#D4AF37]/10 rounded-full blur-[160px]" />
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[650px] bg-[radial-gradient(circle,rgba(212,175,55,0.12)_0%,transparent_70%)] rounded-full" />
         <div className="absolute inset-0 bg-[radial-gradient(#1E2330_1px,transparent_1px)] [background-size:36px_36px] opacity-40" />
       </div>
 
@@ -46,8 +46,10 @@ export default function HeroCountdown({ currentGoals }: HeroCountdownProps) {
               width={1200}
               height={600}
               priority
+              fetchPriority="high"
+              quality={80}
               unoptimized={typeof images.hero === "string" && images.hero.startsWith("data:")}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1200px"
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 896px"
               className="w-full h-full object-cover object-top filter brightness-95 contrast-105"
             />
             {/* Cinematic Gradient Overlays */}
@@ -91,7 +93,10 @@ export default function HeroCountdown({ currentGoals }: HeroCountdownProps) {
                 {currentGoals}
               </div>
               <span className="text-xs font-medium text-gray-300 flex items-center justify-center gap-1.5">
-                <Flame className="w-3.5 h-3.5 text-[#D4AF37]" /> {language === "vi" ? "1.341 trận chính thức" : "1,341 official matches"}
+                <Flame className="w-3.5 h-3.5 text-[#D4AF37]" />{" "}
+                {language === "vi"
+                  ? `${cr7CareerSummary.totalMatches.toLocaleString("vi-VN")} trận chính thức`
+                  : `${cr7CareerSummary.totalMatches.toLocaleString("en-US")} official matches`}
               </span>
             </div>
 

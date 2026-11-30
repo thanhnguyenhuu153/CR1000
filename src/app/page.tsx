@@ -1,20 +1,28 @@
 "use client";
 
 import React from "react";
+import dynamic from "next/dynamic";
 import Navbar from "@/components/Navbar";
 import HeroCountdown from "@/components/HeroCountdown";
 import HomeJournalSection from "@/components/HomeJournalSection";
-import BioSection from "@/components/BioSection";
-import AnatomySection from "@/components/AnatomySection";
-import HattrickShowcase from "@/components/HattrickShowcase";
-import OpponentsSection from "@/components/OpponentsSection";
-import TrophyRoomSection from "@/components/TrophyRoomSection";
-import SeasonsChartSection from "@/components/SeasonsChartSection";
-import FinalsAndMilestonesSection from "@/components/FinalsAndMilestonesSection";
-import FanVaultStore from "@/components/FanVaultStore";
-import EditorialStandardsBanner from "@/components/EditorialStandardsBanner";
-import Footer from "@/components/Footer";
 import { useSiteData } from "@/context/SiteDataContext";
+
+const BioSection = dynamic(() => import("@/components/BioSection"), { ssr: true });
+const AnatomySection = dynamic(() => import("@/components/AnatomySection"), { ssr: true });
+const HattrickShowcase = dynamic(() => import("@/components/HattrickShowcase"), { ssr: true });
+const OpponentsSection = dynamic(() => import("@/components/OpponentsSection"), { ssr: true });
+const TrophyRoomSection = dynamic(() => import("@/components/TrophyRoomSection"), { ssr: true });
+const SeasonsChartSection = dynamic(() => import("@/components/SeasonsChartSection"), { ssr: true });
+const FinalsAndMilestonesSection = dynamic(
+  () => import("@/components/FinalsAndMilestonesSection"),
+  { ssr: true }
+);
+const FanVaultStore = dynamic(() => import("@/components/FanVaultStore"), { ssr: true });
+const EditorialStandardsBanner = dynamic(
+  () => import("@/components/EditorialStandardsBanner"),
+  { ssr: true }
+);
+const Footer = dynamic(() => import("@/components/Footer"), { ssr: true });
 
 export default function HomePage() {
   const { goals, showFanVault } = useSiteData();
@@ -28,37 +36,61 @@ export default function HomePage() {
       <HeroCountdown currentGoals={goals} />
 
       {/* Editorial Showcase: Road to 1,000 Analysis & Methodology */}
-      <HomeJournalSection />
+      <div className="cv-auto">
+        <HomeJournalSection />
+      </div>
 
       {/* Chapter 1: Bio & Eras */}
-      <BioSection />
+      <div className="cv-auto">
+        <BioSection />
+      </div>
 
       {/* Chapter 2: The Scoring Anatomy */}
-      <AnatomySection currentGoals={goals} />
+      <div className="cv-auto">
+        <AnatomySection currentGoals={goals} />
+      </div>
 
       {/* Chapter 3: 66 Hattricks & Pokers */}
-      <HattrickShowcase />
+      <div className="cv-auto">
+        <HattrickShowcase />
+      </div>
 
       {/* Chapter 4: Favorite Opponents (Prey List) */}
-      <OpponentsSection />
+      <div className="cv-auto">
+        <OpponentsSection />
+      </div>
 
       {/* Chapter 5: Trophy Room & World Records */}
-      <TrophyRoomSection />
+      <div className="cv-auto">
+        <TrophyRoomSection />
+      </div>
 
       {/* Chapter 6: Seasons Matrix & Discipline */}
-      <SeasonsChartSection />
+      <div className="cv-auto">
+        <SeasonsChartSection />
+      </div>
 
       {/* Chapter 7: Finals & 1000 Goals Archive */}
-      <FinalsAndMilestonesSection />
+      <div className="cv-auto">
+        <FinalsAndMilestonesSection />
+      </div>
 
       {/* Chapter 8: Fan Vault & Memorabilia Store (Controlled via Admin) */}
-      {showFanVault && <FanVaultStore />}
+      {showFanVault && (
+        <div className="cv-auto">
+          <FanVaultStore />
+        </div>
+      )}
 
       {/* Editorial Standards & Verification Banner (Bottom of Homepage) */}
-      <EditorialStandardsBanner />
+      <div className="cv-auto">
+        <EditorialStandardsBanner />
+      </div>
 
       {/* Footer & SEO FAQ */}
-      <Footer />
+      <div className="cv-auto">
+        <Footer />
+      </div>
     </main>
   );
 }

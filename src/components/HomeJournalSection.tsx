@@ -19,7 +19,7 @@ export default function HomeJournalSection() {
   const [articles, setArticles] = useState<JournalArticle[]>(cr7JournalArticles);
 
   useEffect(() => {
-    fetch("/api/journal")
+    fetch("/api/journal?summary=true&limit=6")
       .then((res) => res.json())
       .then((data) => {
         if (data?.articles && Array.isArray(data.articles) && data.articles.length > 0) {

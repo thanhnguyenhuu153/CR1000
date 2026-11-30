@@ -44,9 +44,10 @@ export default function RoadTo1000Client({
 
   const remainingGoals = Math.max(0, 1000 - goals);
 
-  // Sync with Supabase API on load if available
+  // Sync with Supabase API on load only if SSR did not pass articles
   useEffect(() => {
-    fetch("/api/journal")
+    if (initialArticles && initialArticles.length > 0) return;
+    fetch("/api/journal?summary=true")
       .then((res) => res.json())
       .then((data) => {
         if (data?.articles && Array.isArray(data.articles) && data.articles.length > 0) {
@@ -54,7 +55,7 @@ export default function RoadTo1000Client({
         }
       })
       .catch(() => {});
-  }, []);
+  }, [initialArticles]);
 
   // Dynamic document.title update
   useEffect(() => {

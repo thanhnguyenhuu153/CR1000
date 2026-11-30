@@ -488,7 +488,7 @@ Trả về duy nhất 1 chuỗi JSON hợp lệ với cấu trúc sau:
       published_date: new Date().toISOString().split("T")[0],
       read_time_vi: "5 phút đọc",
       read_time_en: "5 min read",
-      author: "CR1000 AI Sports Analytics",
+      author: "CR1000 Editorial Team",
       cover_image: articleData.coverImage || "/images/cr7/era-alnassr.jpg",
       is_featured: false,
       tags: tagsWithGear,

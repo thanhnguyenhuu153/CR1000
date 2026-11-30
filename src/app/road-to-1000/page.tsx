@@ -3,7 +3,7 @@ import RoadTo1000Client from "./RoadTo1000Client";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { cr7JournalArticles, JournalArticle } from "@/data/cr7-journal";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Nhật Ký Đường Tới 1.000 Bàn Thắng — Cristiano Ronaldo (CR1000)",
@@ -56,7 +56,9 @@ async function getServerArticles(): Promise<JournalArticle[]> {
 
     const { data, error } = await supabase
       .from("journal_articles")
-      .select("*")
+      .select(
+        "id, slug, title_vi, title_en, excerpt_vi, excerpt_en, category_vi, category_en, category_slug, published_date, read_time_vi, read_time_en, author, cover_image, is_featured, tags, quick_takeaway_vi, quick_takeaway_en"
+      )
       .order("published_date", { ascending: false });
 
     if (error || !data || data.length === 0) {
@@ -82,13 +84,12 @@ async function getServerArticles(): Promise<JournalArticle[]> {
       tags: row.tags || [],
       quickTakeawayVi: row.quick_takeaway_vi,
       quickTakeawayEn: row.quick_takeaway_en,
-      keyStats: row.key_stats || [],
-      sectionsVi: row.sections_vi || [],
-      sectionsEn: row.sections_en || [],
-      faqsVi: row.faqs_vi || [],
-      faqsEn: row.faqs_en || [],
+      keyStats: [],
+      sectionsVi: [],
+      sectionsEn: [],
+      faqsVi: [],
+      faqsEn: [],
       relatedProductId:
-        row.related_product_id ||
         (Array.isArray(row.tags)
           ? row.tags.find((t: string) => t.startsWith("gear:"))?.replace("gear:", "")
           : undefined) ||

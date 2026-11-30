@@ -7,71 +7,93 @@ import { submitToIndexNow } from "@/lib/indexnow";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export async function GET() {
+const SUMMARY_COLUMNS =
+  "id, slug, title_vi, title_en, excerpt_vi, excerpt_en, category_vi, category_en, category_slug, published_date, read_time_vi, read_time_en, author, cover_image, is_featured, tags, quick_takeaway_vi, quick_takeaway_en";
+
+function mapDbRowToArticle(row: any): JournalArticle {
+  return {
+    id: row.id,
+    slug: row.slug,
+    titleVi: row.title_vi,
+    titleEn: row.title_en,
+    excerptVi: row.excerpt_vi,
+    excerptEn: row.excerpt_en,
+    categoryVi: row.category_vi,
+    categoryEn: row.category_en,
+    categorySlug: row.category_slug,
+    publishedDate: row.published_date,
+    readTimeVi: row.read_time_vi,
+    readTimeEn: row.read_time_en,
+    author: row.author,
+    coverImage: row.cover_image,
+    isFeatured: row.is_featured,
+    tags: row.tags || [],
+    quickTakeawayVi: row.quick_takeaway_vi,
+    quickTakeawayEn: row.quick_takeaway_en,
+    keyStats: row.key_stats || [],
+    sectionsVi: row.sections_vi || [],
+    sectionsEn: row.sections_en || [],
+    faqsVi: row.faqs_vi || [],
+    faqsEn: row.faqs_en || [],
+    relatedProductId:
+      row.related_product_id ||
+      (Array.isArray(row.tags)
+        ? row.tags.find((t: string) => t.startsWith("gear:"))?.replace("gear:", "")
+        : undefined) ||
+      undefined,
+  };
+}
+
+export async function GET(req: NextRequest) {
   try {
+    const { searchParams } = new URL(req.url);
+    const isSummary = searchParams.get("summary") === "true";
+    const rawLimit = Number(searchParams.get("limit"));
+    const limit = Number.isInteger(rawLimit) && rawLimit >= 1 && rawLimit <= 50 ? rawLimit : null;
+
     const supabase = getSupabaseServerClient();
     if (!supabase) {
       return NextResponse.json({
         source: "fallback",
-        articles: cr7JournalArticles,
+        articles: limit ? cr7JournalArticles.slice(0, limit) : cr7JournalArticles,
       });
     }
 
-    const { data, error } = await supabase
+    let query = supabase
       .from("journal_articles")
-      .select("*")
+      .select(isSummary ? SUMMARY_COLUMNS : "*")
       .order("published_date", { ascending: false });
+
+    if (limit) {
+      query = query.limit(limit);
+    }
+
+    const { data, error } = await query;
 
     if (error || !data || data.length === 0) {
       return NextResponse.json({
         source: "fallback",
-        articles: cr7JournalArticles,
+        articles: limit ? cr7JournalArticles.slice(0, limit) : cr7JournalArticles,
       });
     }
 
-    // Map database snake_case to camelCase
-    const formatted: JournalArticle[] = data.map((row: any) => ({
-      id: row.id,
-      slug: row.slug,
-      titleVi: row.title_vi,
-      titleEn: row.title_en,
-      excerptVi: row.excerpt_vi,
-      excerptEn: row.excerpt_en,
-      categoryVi: row.category_vi,
-      categoryEn: row.category_en,
-      categorySlug: row.category_slug,
-      publishedDate: row.published_date,
-      readTimeVi: row.read_time_vi,
-      readTimeEn: row.read_time_en,
-      author: row.author,
-      coverImage: row.cover_image,
-      isFeatured: row.is_featured,
-      tags: row.tags || [],
-      quickTakeawayVi: row.quick_takeaway_vi,
-      quickTakeawayEn: row.quick_takeaway_en,
-      keyStats: row.key_stats || [],
-      sectionsVi: row.sections_vi || [],
-      sectionsEn: row.sections_en || [],
-      faqsVi: row.faqs_vi || [],
-      faqsEn: row.faqs_en || [],
-      relatedProductId:
-        row.related_product_id ||
-        (Array.isArray(row.tags)
-          ? row.tags.find((t: string) => t.startsWith("gear:"))?.replace("gear:", "")
-          : undefined) ||
-        undefined,
-    }));
+    const formatted: JournalArticle[] = data.map(mapDbRowToArticle);
 
     // Supabase là nguồn dữ liệu độc lập 100% (Single Source of Truth) khi đã có bài viết.
     // Tuyệt đối không tự động ghi đè hay gộp từ mã nguồn vào Supabase khi tải danh sách.
-    return NextResponse.json({
-      source: "supabase",
-      articles: formatted,
-    }, {
-      headers: {
-        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+    return NextResponse.json(
+      {
+        source: "supabase",
+        articles: formatted,
       },
-    });
+      {
+        headers: {
+          "Cache-Control": isSummary
+            ? "public, s-maxage=60, stale-while-revalidate=300"
+            : "no-store, no-cache, must-revalidate, max-age=0",
+        },
+      }
+    );
   } catch (err: any) {
     return NextResponse.json(
       { source: "fallback", articles: cr7JournalArticles, error: err.message },
