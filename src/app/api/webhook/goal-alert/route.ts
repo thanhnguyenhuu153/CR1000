@@ -121,7 +121,7 @@ export async function GET() {
     method: "POST",
     expectedPayload: {
       secret: "cr1000_secret_webhook_key (hoặc WEBHOOK_SECRET env)",
-      goals: 986,
+      goals: 987,
       match: "Al Nassr vs Al Feiha",
       minute: 74,
     },

@@ -134,8 +134,8 @@ export default function AdminPage() {
   // Auto-Pilot States
   const [cronLoading, setCronLoading] = useState(false);
   const [cronResponse, setCronResponse] = useState<any>(null);
-  const [webhookGoals, setWebhookGoals] = useState("986");
-  const [webhookMatch, setWebhookMatch] = useState("Al Nassr vs Al-Qadsiah");
+  const [webhookGoals, setWebhookGoals] = useState("987");
+  const [webhookMatch, setWebhookMatch] = useState("Al-Gharafa vs Al Nassr");
   const [webhookLoading, setWebhookLoading] = useState(false);
   const [webhookResult, setWebhookResult] = useState<any>(null);
 
@@ -1126,7 +1126,7 @@ export default function AdminPage() {
                   type="text"
                   value={matchForm.note || ""}
                   onChange={(e) => setMatchForm({ ...matchForm, note: e.target.value })}
-                  placeholder="Ví dụ: Săn bàn thắng chính thức thứ 986!"
+                  placeholder="Ví dụ: Săn bàn thắng chính thức thứ 988!"
                   className="w-full bg-[#181B26] border border-gray-700 rounded-xl px-3 py-2 text-xs text-white"
                 />
               </div>

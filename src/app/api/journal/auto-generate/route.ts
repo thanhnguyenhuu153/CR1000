@@ -13,16 +13,20 @@ export async function POST(req: NextRequest) {
 
     const forceTopic = body?.topic;
 
-    const result = await runAutonomousJournalist(forceTopic);
+    const result = await runAutonomousJournalist(forceTopic, { budgetMs: 52000 });
 
     if (result.status === "error") {
-      return NextResponse.json({ success: false, error: result.error }, { status: 500 });
+      return NextResponse.json(
+        { success: false, error: result.error, durationMs: result.durationMs },
+        { status: 500 }
+      );
     }
 
     if (result.status === "skipped") {
       return NextResponse.json({
         success: true,
         skipped: true,
+        durationMs: result.durationMs,
         message: result.reason || "Bộ lọc chất lượng xác định không có sự kiện đủ lớn để lên bài.",
       });
     }
@@ -30,6 +34,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       published: true,
+      modelUsed: result.modelUsed,
+      durationMs: result.durationMs,
       message: "AI đã tạo bài viết và xuất bản thành công lên Supabase & Website!",
       article: result.article,
     });

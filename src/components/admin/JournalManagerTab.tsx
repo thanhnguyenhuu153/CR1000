@@ -1427,7 +1427,7 @@ export default function JournalManagerTab() {
                     "Khoa học không chiến: Cú bật nhảy 2.56m và thời gian dừng trên không",
                     "Đối sánh lịch sử: Hiệu suất sau tuổi 30 so với Messi & Pele",
                     "Vật lý học Knuckleball: Quỹ đạo bóng đảo chiều ở 105 km/h",
-                    "Xem trước trận Al Nassr vs Al-Qadsiah & săn bàn thắng thứ 986",
+                    "Phân tích phong độ mới nhất của CR7 & chặng nước rút 13 bàn cuối tới mốc 1.000",
                   ].map((topic, i) => (
                     <button
                       key={i}

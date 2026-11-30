@@ -283,13 +283,13 @@ export const cr7SeasonsDataVi: YearRecord[] = [
   {
     year: "2026",
     team: "Al Nassr / Bồ Đào Nha",
-    clubGoals: 24,
+    clubGoals: 26,
     countryGoals: 4,
-    goals: 28,
-    matches: 33,
+    goals: 30,
+    matches: 35,
     assists: 5,
-    ratio: "0.85",
-    milestoneNote: "Vô địch Saudi Pro League 2025–2026 cùng Al Nassr. Đạt mốc 985 bàn thắng chính thức, chỉ còn cách 15 bàn để chạm đỉnh 1.000 bàn thắng lịch sử."
+    ratio: "0.86",
+    milestoneNote: "Vô địch Saudi Pro League 2025–2026 cùng Al Nassr. Đạt mốc 987 bàn thắng chính thức, chỉ còn cách 13 bàn để chạm đỉnh 1.000 bàn thắng lịch sử."
   }
 ];
 
@@ -562,13 +562,13 @@ export const cr7SeasonsDataEn: YearRecord[] = [
   {
     year: "2026",
     team: "Al Nassr / Portugal",
-    clubGoals: 24,
+    clubGoals: 26,
     countryGoals: 4,
-    goals: 28,
-    matches: 33,
+    goals: 30,
+    matches: 35,
     assists: 5,
-    ratio: "0.85",
-    milestoneNote: "Won Saudi Pro League 2025–2026 with Al Nassr. Reached 985 official career goals, just 15 goals from the historic 1,000 summit."
+    ratio: "0.86",
+    milestoneNote: "Won Saudi Pro League 2025–2026 with Al Nassr. Reached 987 official career goals, just 13 goals from the historic 1,000 summit."
   }
 ];
 

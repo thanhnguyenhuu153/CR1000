@@ -123,8 +123,8 @@ export const cr7UpcomingFixtures: CR7Fixture[] = [
     stadiumEn: "Al Bayt Stadium, Al Khor",
     kickoffTime: "2026-12-02 19:00 (GMT+3)",
     kickoffIso: "2026-12-02T16:00:00Z",
-    noteVi: "23:00 02/12 (VN) • Cúp C1 châu Á",
-    noteEn: "AFC Champions League Elite",
+    noteVi: "23:00 02/12 (VN) • Cúp C1 châu Á • Săn bàn thắng chính thức thứ 988!",
+    noteEn: "AFC Champions League Elite • Pursuing official career goal #988!",
   },
   {
     id: "spl-2026-12-06-al-ittihad",
@@ -162,22 +162,22 @@ export function getUpcomingNextMatch(lang: "vi" | "en" = "vi", refDate?: Date) {
 }
 
 export const cr7CareerSummaryVi: CR7CareerSummary = {
-  totalGoals: 986,
+  totalGoals: 987,
   countdownTarget: 1000,
-  goalsNeeded: 14,
-  totalMatches: 1342,
+  goalsNeeded: 13,
+  totalMatches: 1344,
   totalAssists: 256,
-  minutesPlayed: 110250,
-  minutesPerGoal: 111.8,
+  minutesPlayed: 110430,
+  minutesPerGoal: 111.9,
   minutesPerContribution: 88.8,
   nextMatch: {
     competition: "AFC Champions League Elite",
-    homeTeam: "Al Nassr",
-    awayTeam: "Al-Sadd",
-    stadium: "Al Awwal Park, Riyadh",
-    kickoffTime: "2026-11-24 21:15 (GMT+3)",
-    kickoffIso: "2026-11-24T18:15:00Z",
-    note: "01:15 25/11 (VN) • Săn bàn thắng chính thức thứ 987!",
+    homeTeam: "Al-Gharafa",
+    awayTeam: "Al Nassr",
+    stadium: "Al Bayt Stadium, Al Khor",
+    kickoffTime: "2026-12-02 19:00 (GMT+3)",
+    kickoffIso: "2026-12-02T16:00:00Z",
+    note: "23:00 02/12 (VN) • Săn bàn thắng chính thức thứ 988!",
   },
   teamBreakdown: [
     {
@@ -220,8 +220,8 @@ export const cr7CareerSummaryVi: CR7CareerSummary = {
       team: "Al Nassr",
       slug: "al-nassr",
       period: "2023 - Nay",
-      goals: 139,
-      matches: 161,
+      goals: 140,
+      matches: 163,
       assists: 23,
       ratio: 0.86,
       color: "#EAB308",
@@ -256,7 +256,7 @@ export const cr7CareerSummaryVi: CR7CareerSummary = {
   bodyPartBreakdown: [
     {
       type: "Chân phải (Right Foot)",
-      goals: 634,
+      goals: 636,
       percentage: 64.4,
       description: "Vũ khí sát thương chính: Mu bàn chân, lòng trong và những cú nã đại bác xa 35-40 mét.",
       icon: "Footprints",
@@ -286,13 +286,13 @@ export const cr7CareerSummaryVi: CR7CareerSummary = {
   methodBreakdown: [
     {
       type: "Bóng sống (Open Play)",
-      goals: 735,
+      goals: 736,
       percentage: 74.6,
       description: "Khả năng di chuyển không bóng ma quái, đệm bóng cận thành, đột phá và dứt điểm uy lực.",
     },
     {
       type: "Phạt đền (Penalties)",
-      goals: 184,
+      goals: 185,
       percentage: 18.7,
       description: "Bản lĩnh thép ở khoảng cách 11m. Tỷ lệ thành công vượt trội ở các trận chung kết nghẹt thở.",
     },
@@ -306,13 +306,13 @@ export const cr7CareerSummaryVi: CR7CareerSummary = {
   venueBreakdown: [
     {
       type: "Sân nhà (Home)",
-      goals: 508,
+      goals: 509,
       percentage: 51.6,
       description: "Thánh địa Santiago Bernabéu, Old Trafford và Al Awwal Park luôn ngập tràn tiếng hô 'SIUUU'.",
     },
     {
       type: "Sân khách (Away)",
-      goals: 402,
+      goals: 403,
       percentage: 40.8,
       description: "Kẻ hủy diệt áp lực. Ghi bàn và biến tiếng la ó của khán giả đối phương thành sự câm lặng.",
     },
@@ -326,7 +326,7 @@ export const cr7CareerSummaryVi: CR7CareerSummary = {
   worldRecords: [
     {
       title: "Cầu thủ ghi nhiều bàn thắng chính thức nhất lịch sử",
-      value: "985+ Bàn",
+      value: "987+ Bàn",
       description: "Kỷ lục mọi thời đại của bóng đá thế giới được FIFA, IFFHS và Sách kỷ lục Guinness công nhận.",
       category: "world",
       verifiedBy: "Guinness World Records & FIFA",
@@ -384,22 +384,22 @@ export const cr7CareerSummaryVi: CR7CareerSummary = {
 };
 
 export const cr7CareerSummaryEn: CR7CareerSummary = {
-  totalGoals: 986,
+  totalGoals: 987,
   countdownTarget: 1000,
-  goalsNeeded: 14,
-  totalMatches: 1342,
+  goalsNeeded: 13,
+  totalMatches: 1344,
   totalAssists: 256,
-  minutesPlayed: 110250,
-  minutesPerGoal: 111.8,
+  minutesPlayed: 110430,
+  minutesPerGoal: 111.9,
   minutesPerContribution: 88.8,
   nextMatch: {
     competition: "AFC Champions League Elite",
-    homeTeam: "Al Nassr",
-    awayTeam: "Al-Sadd",
-    stadium: "Al Awwal Park, Riyadh",
-    kickoffTime: "2026-11-24 21:15 (GMT+3)",
-    kickoffIso: "2026-11-24T18:15:00Z",
-    note: "Pursuing official career goal #987!",
+    homeTeam: "Al-Gharafa",
+    awayTeam: "Al Nassr",
+    stadium: "Al Bayt Stadium, Al Khor",
+    kickoffTime: "2026-12-02 19:00 (GMT+3)",
+    kickoffIso: "2026-12-02T16:00:00Z",
+    note: "Pursuing official career goal #988!",
   },
   teamBreakdown: [
     {
@@ -442,8 +442,8 @@ export const cr7CareerSummaryEn: CR7CareerSummary = {
       team: "Al Nassr",
       slug: "al-nassr",
       period: "2023 - Present",
-      goals: 139,
-      matches: 161,
+      goals: 140,
+      matches: 163,
       assists: 23,
       ratio: 0.86,
       color: "#EAB308",
@@ -478,7 +478,7 @@ export const cr7CareerSummaryEn: CR7CareerSummary = {
   bodyPartBreakdown: [
     {
       type: "Right Foot",
-      goals: 634,
+      goals: 636,
       percentage: 64.4,
       description: "Primary lethal weapon: Instep drives, bending curlers, and thunderous screamers from 35-40 meters.",
       icon: "Footprints",
@@ -508,13 +508,13 @@ export const cr7CareerSummaryEn: CR7CareerSummary = {
   methodBreakdown: [
     {
       type: "Open Play",
-      goals: 735,
+      goals: 736,
       percentage: 74.6,
       description: "Telepathic off-ball movement, clinical tap-ins, counter-attacking bursts, and devastating finishes.",
     },
     {
       type: "Penalties",
-      goals: 184,
+      goals: 185,
       percentage: 18.7,
       description: "Nerves of absolute steel from 11 meters. Unrivaled composure in high-stakes championship finals.",
     },
@@ -528,13 +528,13 @@ export const cr7CareerSummaryEn: CR7CareerSummary = {
   venueBreakdown: [
     {
       type: "Home",
-      goals: 508,
+      goals: 509,
       percentage: 51.6,
       description: "Fortresses Santiago Bernabéu, Old Trafford, and Al Awwal Park echoing with iconic 'SIUUU' roars.",
     },
     {
       type: "Away",
-      goals: 402,
+      goals: 403,
       percentage: 40.8,
       description: "Hostile ground silencer. Thriving on away hostility and turning jeering crowds into awe-struck silence.",
     },
@@ -548,7 +548,7 @@ export const cr7CareerSummaryEn: CR7CareerSummary = {
   worldRecords: [
     {
       title: "All-Time Official Top Goalscorer in Football History",
-      value: "985+ Goals",
+      value: "987+ Goals",
       description: "The all-time world record in official association football recognized by FIFA, IFFHS, and Guinness World Records.",
       category: "world",
       verifiedBy: "Guinness World Records & FIFA",

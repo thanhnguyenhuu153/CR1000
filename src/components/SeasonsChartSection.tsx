@@ -15,7 +15,7 @@ export default function SeasonsChartSection() {
 
   const maxGoals = 69; // Đỉnh cao năm 2013
   const totalGoals = goals;
-  const totalMatches = 1342 + Math.max(0, goals - 986);
+  const totalMatches = 1344 + Math.max(0, goals - 987);
   const totalCountryGoals = 146;
   const totalClubGoals = Math.max(0, goals - totalCountryGoals);
 

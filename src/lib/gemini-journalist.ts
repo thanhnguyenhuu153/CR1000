@@ -2,15 +2,37 @@ import { getSupabaseServerClient } from "./supabase";
 import { revalidatePath } from "next/cache";
 import { submitToIndexNow } from "./indexnow";
 import { cr7JournalArticles } from "@/data/cr7-journal";
+import { cr7CareerSummary } from "@/data/cr7-stats";
+import {
+  getLiveStats,
+  detectLatestRonaldoGoals,
+  buildGeminiGenerationConfig,
+  extractGeminiResponseText,
+} from "./live-stats-store";
+
+export interface JournalistOptions {
+  liveContext?: string;
+  currentGoals?: number;
+  budgetMs?: number;
+  skipLiveSearch?: boolean;
+}
 
 interface AutoGenerateResult {
   status: "published" | "skipped" | "error";
   reason?: string;
   article?: any;
+  modelUsed?: string;
+  durationMs?: number;
   error?: string;
 }
 
-export async function runAutonomousJournalist(forceTopic?: string): Promise<AutoGenerateResult> {
+export async function runAutonomousJournalist(
+  forceTopic?: string,
+  options?: JournalistOptions
+): Promise<AutoGenerateResult> {
+  const startedAt = Date.now();
+  const TOTAL_BUDGET_MS = options?.budgetMs ?? 50000;
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return {
@@ -19,7 +41,22 @@ export async function runAutonomousJournalist(forceTopic?: string): Promise<Auto
     };
   }
 
-  const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+  let activeGoals = options?.currentGoals ?? cr7CareerSummary.totalGoals;
+  if (options?.currentGoals === undefined) {
+    try {
+      const liveStats = await getLiveStats();
+      if (liveStats?.totalGoals) activeGoals = liveStats.totalGoals;
+    } catch {}
+  }
+  const goalsRemaining = Math.max(0, cr7CareerSummary.countdownTarget - activeGoals);
+
+  let liveContext = options?.liveContext?.trim() || "";
+  if (!liveContext && !options?.skipLiveSearch && TOTAL_BUDGET_MS >= 40000) {
+    try {
+      const searchRes = await detectLatestRonaldoGoals(activeGoals, 9000);
+      liveContext = (searchRes.recentNewsContext || searchRes.matchSummary || "").trim();
+    } catch {}
+  }
 
   // 1. Fetch recent articles from Supabase / fallback to provide dynamic deduplication memory
   let recentArticlesList: { slug?: string; titleVi: string; categoryVi: string; excerptVi: string }[] = [];
@@ -55,6 +92,11 @@ export async function runAutonomousJournalist(forceTopic?: string): Promise<Auto
     .map((a, i) => `${i + 1}. [${a.categoryVi}] "${a.titleVi}" (slug: ${a.slug || "n/a"})\n   - Tóm tắt: ${a.excerptVi}`)
     .join("\n\n");
 
+  const todayIso = new Date().toISOString().split("T")[0];
+  const liveNewsBlock = liveContext
+    ? `\n=============================================================\nDỮ LIỆU & SỰ KIỆN THỰC TẾ MỚI NHẤT TỪ GOOGLE SEARCH (NGÀY ${todayIso}):\n${liveContext}\n- Quy tắc: Nếu trong dữ liệu trên có trận đấu, bàn thắng mới hoặc sự kiện nóng CHƯA từng được khai thác trong 15 bài gần đây, HÃY ƯU TIÊN viết bài ký sự nóng & phân tích chiến thuật về sự kiện mới đó.\n- TUYỆT ĐỐI không bịa đặt tỷ số, đối thủ hoặc ngày thi đấu ngoài dữ liệu đã xác thực.\n=============================================================\n`
+    : "";
+
   // System prompt enforcing strict anti-AI tone, sports journalism, and GEO/AIO criteria
   const systemPrompt = `
 Bạn là Trưởng ban Biên tập thể thao của bảo tàng số quốc tế CR1000 (cr1000.live) - nơi theo dõi hành trình lịch sử tới 1.000 bàn thắng của Cristiano Ronaldo.
@@ -64,7 +106,7 @@ Nhiệm vụ của bạn: Sản xuất các bài viết ký sự thể thao chuy
 DANH SÁCH CÁC BÀI VIẾT ĐÃ XUẤT BẢN GẦN ĐÂY (BẮT BUỘC ĐỌC ĐỂ KHÔNG TRÙNG LẶP):
 ${existingArticlesContext}
 =============================================================
-
+${liveNewsBlock}
 TIÊU CHUẨN BIÊN TẬP & QUY TẮC CHỐNG TRÙNG LẶP (TOPIC ROTATION):
 1. ĐỐI CHIẾU DANH SÁCH 15 BÀI CŨ & XOAY TRỤC CHỦ ĐỀ:
    - TUYỆT ĐỐI CẤM chọn lại chủ đề, góc nhìn (angle), tiêu đề, slug hoặc luận điểm tương tự bất kỳ bài nào trong danh sách đã xuất bản ở trên!
@@ -75,17 +117,17 @@ TIÊU CHUẨN BIÊN TẬP & QUY TẮC CHỐNG TRÙNG LẶP (TOPIC ROTATION):
      + Trụ cột 3 (Đối sánh số liệu lịch sử): So sánh hiệu suất bàn thắng xG và cự ly dứt điểm của CR7 với các huyền thoại (Pele, Messi, Romario, Ibrahimovic, Lewandowski, Gerd Muller, Josef Bican) tại các giải đấu đỉnh cao châu Âu.
      + Trụ cột 4 (Di sản tại các giải đấu & Huấn luyện viên): Dấu ấn chiến thuật dưới thời Sir Alex Ferguson, José Mourinho, Carlo Ancelotti, Zinedine Zidane hay kỷ lục 140 bàn tại UEFA Champions League.
      + Trụ cột 5 (Đối thủ ưa thích & Cuộc đối đầu kinh điển): Ký sự chuyên sâu về các đại chiến El Clásico, Derby Madrid hoặc các trận cầu trước Sevilla (27 bàn), Bayern Munich (9 bàn), Juventus (10 bàn)...
-     + Trụ cột 6 (Nhịp thở hiện tại & Lộ trình 1.000 bàn): Phân tích chiến thuật, phong độ và lịch thi đấu sắp tới của Al Nassr (Al-Qadsiah tại Saudi Pro League, Al-Sadd tại AFC Champions League Elite) cùng mô hình xác suất chạm mốc 1.000 bàn thắng.
+     + Trụ cột 6 (Nhịp thở hiện tại & Lộ trình 1.000 bàn): Phân tích phong độ trận gần nhất, dấu ấn chiến thuật tại Saudi Pro League / AFC Champions League Elite cùng lịch thi đấu sắp tới của Al Nassr và mô hình xác suất chạm mốc 1.000 bàn thắng.
 
 2. PHONG CÁCH & ĐỘ DÀI BÁO CHÍ CHUYÊN SÂU (LONG-FORM STANDARD — BẮT BUỘC):
    - CẤM TUYỆT ĐỐI các cụm từ sáo rỗng AI: "Trong thế giới bóng đá", "Không thể phủ nhận rằng", "Tóm lại", "Một huyền thoại sống", "Hãy cùng bước vào hành trình".
-   - ĐỘ DÀI BẮT BUỘC (CHỐNG THIN CONTENT): Bài viết Tiếng Việt PHẢI đạt **900 – 1.300+ từ** (và bản Tiếng Anh tương đương). Phải có **tối thiểu 4–5 phân đoạn lớn** (\`sectionsVi\` & \`sectionsEn\`), mỗi phân đoạn có **2–3 đoạn văn sâu sắc, chi tiết**, phân tích số liệu cụ thể thay vì viết tóm tắt ngắn.
-   - BẮT BUỘC nhúng ít nhất **1 bảng số liệu đối chiếu (\`table\`)** và ít nhất **1 trích dẫn kinh điển (\`quote\`)** ngay trong các phân đoạn nội dung, cùng **3–4 câu hỏi FAQ (\`faqsVi\` / \`faqsEn\`)**.
+   - ĐỘ DÀI BẮT BUỘC (CHỐNG THIN CONTENT): Bài viết Tiếng Việt PHẢI đạt **800 – 1.100 từ** (và bản Tiếng Anh tương đương). Phải có **4 phân đoạn lớn** (\`sectionsVi\` & \`sectionsEn\`), mỗi phân đoạn có **2 đoạn văn sâu sắc, chi tiết**, phân tích số liệu cụ thể thay vì viết tóm tắt ngắn.
+   - BẮT BUỘC nhúng ít nhất **1 bảng số liệu đối chiếu (\`table\`)** và ít nhất **1 trích dẫn kinh điển (\`quote\`)** ngay trong các phân đoạn nội dung, cùng **3 câu hỏi FAQ (\`faqsVi\` / \`faqsEn\`)**.
    - Văn phong tương đương The Athletic, L'Équipe, Reuters: giàu chuyên môn (xG, pressing, blind-side run, heatmap, box-to-box, half-space...).
 
 3. AIO & GEO (GENERATIVE ENGINE OPTIMIZATION):
    - quickTakeaway: Đoạn "Tóm tắt sự kiện" 2-3 câu ngắn gọn, trả lời trực diện facts (thời gian, đối thủ/kỷ lục, số liệu cụ thể, số bàn còn lại tới mốc 1.000).
-   - Luôn liên kết tự nhiên với "Cuộc đua 1.000 bàn thắng" (Hiện tại đã ghi 986 bàn, còn 14 bàn nữa).
+   - Luôn liên kết tự nhiên với "Cuộc đua 1.000 bàn thắng" (Hiện tại đã ghi ${activeGoals} bàn, còn ${goalsRemaining} bàn nữa).
 
 4. ĐỊNH DẠNG ĐẦU RA BẮT BUỘC (JSON ONLY):
 Trả về duy nhất 1 chuỗi JSON hợp lệ với cấu trúc sau:
@@ -181,8 +223,8 @@ Trả về duy nhất 1 chuỗi JSON hợp lệ với cấu trúc sau:
 `;
 
   const userQuery = forceTopic
-    ? `Hãy viết một bài báo phân tích chuyên sâu dài 750–950 từ (4 phân đoạn, kèm 1 bảng số liệu và 1 trích dẫn) về chủ đề sau: "${forceTopic}". Đảm bảo tuân thủ mọi nguyên tắc phong cách thể thao đỉnh cao, AIO và cấu trúc JSON.`
-    : `Dựa vào danh sách 15 bài viết gần đây ở trên, hãy CHỦ ĐỘNG CHỌN MỘT GÓC NHÌN HOÀN TOÀN MỚI MẺ chưa từng xuất hiện (tuyệt đối không lặp lại tuổi sinh học, ADN clutch player 25 nạn nhân hay knuckleball bật nhảy). Viết một bài ký sự thể thao chuyên sâu dài 750–950 từ gồm 4 phân đoạn lớn, có bảng số liệu đối chiếu, trích dẫn và 3 câu hỏi FAQ đạt điểm 10 về chuyên môn.`;
+    ? `Hãy viết một bài báo phân tích chuyên sâu dài 800–1.100 từ (4 phân đoạn, kèm 1 bảng số liệu, 1 trích dẫn và 3 FAQ) về chủ đề sau: "${forceTopic}". Nếu có dữ liệu sự kiện thực tế mới ở trên liên quan đến chủ đề, hãy bám sát và khai thác chính xác. Đảm bảo tuân thủ mọi nguyên tắc phong cách thể thao đỉnh cao, AIO và cấu trúc JSON.`
+    : `Dựa vào danh sách 15 bài viết gần đây và dữ liệu sự kiện thực tế mới nhất (nếu có) ở trên, hãy CHỦ ĐỘNG CHỌN MỘT GÓC NHÌN HOÀN TOÀN MỚI MẺ chưa từng xuất hiện (ưu tiên sự kiện bóng đá mới nhất chưa được khai thác; tuyệt đối không lặp lại tuổi sinh học, ADN clutch player 25 nạn nhân hay knuckleball bật nhảy). Viết một bài ký sự thể thao chuyên sâu dài 800–1.100 từ gồm 4 phân đoạn lớn, có bảng số liệu đối chiếu, trích dẫn và 3 câu hỏi FAQ đạt điểm 10 về chuyên môn.`;
 
   try {
     // 1. Prioritize Gemini 3.8 Flash + query live available Flash models on this API key (avoids 404 models)
@@ -233,82 +275,103 @@ Trả về duy nhất 1 chuỗi JSON hợp lệ với cấu trúc sau:
       }
     } catch (e) {}
 
-    const requestBody = {
-      contents: [
-        {
-          role: "user",
-          parts: [{ text: `${systemPrompt}\n\n${userQuery}` }],
-        },
-      ],
-      generationConfig: {
-        responseMimeType: "application/json",
-        temperature: forceTopic ? 0.6 : 0.8,
-        maxOutputTokens: 16384,
+    const baseContents = [
+      {
+        role: "user",
+        parts: [{ text: `${systemPrompt}\n\n${userQuery}` }],
       },
+    ];
+    const baseGenConfig = {
+      responseMimeType: "application/json",
+      temperature: forceTopic ? 0.6 : 0.75,
+      maxOutputTokens: 16384,
     };
 
     let data: any = null;
+    let usedModel = "";
     const errors: string[] = [];
-    const startedAt = Date.now();
-    const TOTAL_BUDGET_MS = 52000; // Leave 8s buffer before Vercel 60s maxDuration
 
     for (let i = 0; i < candidateModels.length; i++) {
       const currentModel = candidateModels[i];
       const remainingMs = TOTAL_BUDGET_MS - (Date.now() - startedAt);
       if (remainingMs < 5000) {
-        errors.push(`Hết quỹ thời gian (${Math.round((Date.now() - startedAt) / 1000)}s/52s)`);
+        errors.push(
+          `Hết quỹ thời gian (${Math.round((Date.now() - startedAt) / 1000)}s/${Math.round(TOTAL_BUDGET_MS / 1000)}s)`
+        );
         break;
       }
 
-      const attemptTimeoutMs = Math.min(i === 0 ? 38000 : 18000, remainingMs);
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${apiKey}`;
 
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${apiKey}`;
-        const response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(requestBody),
-          signal: AbortSignal.timeout(attemptTimeoutMs),
-        });
+      for (const allowThinking of [true, false]) {
+        const attemptRemainingMs = TOTAL_BUDGET_MS - (Date.now() - startedAt);
+        if (attemptRemainingMs < 4500) break;
 
-        if (!response.ok) {
-          const errText = await response.text();
-          let shortMsg = errText.slice(0, 140);
-          try {
-            const errJson = JSON.parse(errText);
-            shortMsg = errJson?.error?.message || shortMsg;
-          } catch {}
-          errors.push(`[${currentModel} (${response.status})]: ${shortMsg}`);
-          console.warn(`[Gemini Journalist] Model ${currentModel} returned ${response.status}. Attempting next model...`);
-          continue;
-        }
+        const attemptTimeoutMs = Math.min(i === 0 ? 28000 : 16000, attemptRemainingMs);
+        const modelRequestBody = {
+          contents: baseContents,
+          generationConfig: buildGeminiGenerationConfig(currentModel, baseGenConfig, allowThinking),
+        };
 
-        const resJson = await response.json();
-        const candidate = resJson.candidates?.[0];
-        const content = candidate?.content?.parts?.[0]?.text;
-        if (content) {
-          if (candidate?.finishReason === "MAX_TOKENS") {
-            errors.push(`[${currentModel}]: Bị cắt ngang do vượt giới hạn token (MAX_TOKENS)`);
-            continue;
+        try {
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(modelRequestBody),
+            signal: AbortSignal.timeout(attemptTimeoutMs),
+          });
+
+          if (!response.ok) {
+            const errText = await response.text();
+            let shortMsg = errText.slice(0, 140);
+            try {
+              const errJson = JSON.parse(errText);
+              shortMsg = errJson?.error?.message || shortMsg;
+            } catch {}
+
+            if (response.status === 400 && allowThinking && /thinking/i.test(shortMsg)) {
+              console.warn(`[Gemini Journalist] Model ${currentModel} rejected thinkingConfig, retrying without it...`);
+              continue;
+            }
+
+            errors.push(`[${currentModel} (${response.status})]: ${shortMsg}`);
+            console.warn(`[Gemini Journalist] Model ${currentModel} returned ${response.status}. Attempting next model...`);
+            break;
           }
-          data = resJson;
+
+          const resJson = await response.json();
+          const candidate = resJson.candidates?.[0];
+          const content = extractGeminiResponseText(resJson);
+          if (content) {
+            if (candidate?.finishReason === "MAX_TOKENS") {
+              errors.push(`[${currentModel}]: Bị cắt ngang do vượt giới hạn token (MAX_TOKENS)`);
+              break;
+            }
+            data = resJson;
+            usedModel = currentModel;
+            break;
+          } else {
+            errors.push(`[${currentModel}]: Phản hồi rỗng`);
+            break;
+          }
+        } catch (reqErr: any) {
+          errors.push(`[${currentModel} (timeout/err)]: ${reqErr.message}`);
           break;
-        } else {
-          errors.push(`[${currentModel}]: Phản hồi rỗng`);
         }
-      } catch (reqErr: any) {
-        errors.push(`[${currentModel} (timeout/err)]: ${reqErr.message}`);
       }
+
+      if (data) break;
     }
 
     if (!data) {
       return {
         status: "error",
+        durationMs: Date.now() - startedAt,
         error: `Không gọi được mô hình AI. Chi tiết: ${errors.join(" | ")}`,
       };
     }
 
-    const rawContent = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    const rawContent = extractGeminiResponseText(data);
 
     if (!rawContent) {
       return {
@@ -452,6 +515,8 @@ Trả về duy nhất 1 chuỗi JSON hợp lệ với cấu trúc sau:
 
     return {
       status: "published",
+      modelUsed: usedModel,
+      durationMs: Date.now() - startedAt,
       article: payload,
     };
   } catch (err: any) {

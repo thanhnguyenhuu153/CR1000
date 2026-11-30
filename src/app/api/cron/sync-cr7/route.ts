@@ -31,10 +31,13 @@ export async function GET(request: Request) {
     }
   }
 
-  // 1. Check live goal count from Supabase / defaults & query Google Search Grounding for new goals
+  const cronStartedAt = Date.now();
+  const CRON_BUDGET_MS = 53000;
+
+  // 1. Check live goal count from Supabase / defaults & query Google Search Grounding (7-day window)
   const currentStats = await getLiveStats();
   let activeGoals = currentStats.totalGoals;
-  const goalCheck = await detectLatestRonaldoGoals(activeGoals);
+  const goalCheck = await detectLatestRonaldoGoals(activeGoals, 14000);
 
   if (goalCheck.updated && goalCheck.detectedGoals) {
     const saved = await saveLiveStats({
@@ -46,13 +49,28 @@ export async function GET(request: Request) {
     revalidatePath("/");
   }
 
-  // 2. Run Automated AI Journalist Engine (passes match context if a new goal was just detected)
+  // 2. Run Automated AI Journalist Engine with shared remaining cron budget & grounded live context
+  const liveContext = [
+    goalCheck.recentNewsContext,
+    goalCheck.matchSummary,
+    goalCheck.suggestedTopic ? `Gợi ý chủ đề nóng từ sự kiện thực tế: ${goalCheck.suggestedTopic}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const remainingBudgetMs = Math.max(18000, CRON_BUDGET_MS - (Date.now() - cronStartedAt));
   let journalistResult = null;
   try {
     journalistResult = await runAutonomousJournalist(
       goalCheck.updated && goalCheck.matchSummary
         ? `Cập nhật bàn thắng thứ ${activeGoals} của Cristiano Ronaldo: ${goalCheck.matchSummary}`
-        : undefined
+        : undefined,
+      {
+        liveContext: liveContext || undefined,
+        currentGoals: activeGoals,
+        budgetMs: remainingBudgetMs,
+        skipLiveSearch: true,
+      }
     );
   } catch (e: any) {
     journalistResult = { status: "error", error: e.message };
@@ -67,7 +85,8 @@ export async function GET(request: Request) {
   const syncResult = {
     timestamp: new Date().toISOString(),
     status: "healthy",
-    source: "Football Auto-Pilot & AI Journalist Engine v2.1",
+    elapsedMs: Date.now() - cronStartedAt,
+    source: "Football Auto-Pilot & AI Journalist Engine v2.2",
     currentOfficialGoals: activeGoals,
     target: cr7CareerSummary.countdownTarget,
     remaining: Math.max(0, cr7CareerSummary.countdownTarget - activeGoals),
@@ -77,7 +96,7 @@ export async function GET(request: Request) {
     journalistEngine: journalistResult,
     lastCheckSummary: goalCheck.updated
       ? `Đã tự động cập nhật lên ${activeGoals} bàn thắng (${goalCheck.matchSummary}) và kích hoạt AI Journalist!`
-      : "Đã kiểm tra kết quả thi đấu 48h qua, số bàn thắng chính thức và kích hoạt AI Journalist.",
+      : "Đã kiểm tra kết quả thi đấu 7 ngày qua, số bàn thắng chính thức và kích hoạt AI Journalist.",
   };
 
   return NextResponse.json(syncResult, {
